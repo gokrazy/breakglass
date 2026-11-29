@@ -1,16 +1,16 @@
 module github.com/gokrazy/breakglass
 
-go 1.26
+go 1.26.0
 
 require (
 	github.com/gokrazy/gokapi v0.0.0-20251205165548-0927bab199d4
-	github.com/gokrazy/gokrazy v0.0.0-20260703061218-a4a45a20149d
-	github.com/gokrazy/internal v0.0.0-20260625065634-6994f9152c44
+	github.com/gokrazy/gokrazy v0.0.0-20261129140807-b2a63318464c
+	github.com/gokrazy/internal v0.0.0-20261128123317-01432452f84a
 	github.com/google/renameio/v2 v2.0.2
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
 	github.com/kr/pty v1.1.8
-	github.com/pkg/sftp v1.13.10
-	golang.org/x/crypto v0.54.0
+	github.com/pkg/sftp v1.13.13
+	golang.org/x/crypto v0.59.0
 )
 
 require (
@@ -23,5 +23,5 @@ require (
 	github.com/vishvananda/netlink v1.3.1 // indirect
 	github.com/vishvananda/netns v0.0.5 // indirect
 	golang.org/x/oauth2 v0.27.0 // indirect
-	golang.org/x/sys v0.47.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
