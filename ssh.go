@@ -399,14 +399,19 @@ func (s *session) request(ctx context.Context, req *ssh.Request) error {
 
 			req.Reply(true, nil)
 
-			go io.Copy(s.channel, stdout)
-			go io.Copy(s.channel.Stderr(), stderr)
+			var output sync.WaitGroup
+			output.Go(func() { io.Copy(s.channel, stdout) })
+			output.Go(func() { io.Copy(s.channel.Stderr(), stderr) })
 			go func() {
 				io.Copy(stdin, s.channel)
 				stdin.Close()
 			}()
 
 			go func() {
+				// cmd.Wait closes the stdout and stderr pipes
+				// after the process exits, discarding anything still buffered.
+				// Wait for all reads to complete before calling cmd.Wait.
+				output.Wait()
 				if err := cmd.Wait(); err != nil {
 					log.Printf("err: %v", err)
 				}
