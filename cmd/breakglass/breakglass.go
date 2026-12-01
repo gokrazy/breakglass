@@ -87,9 +87,10 @@ func (bg *bg) startBreakglass() error {
 		xsrfToken = c.Value
 		break
 	}
-	if xsrfToken == "" {
-		return fmt.Errorf("no gokrazy_xsrf cookie received")
-	}
+	// Newer gokrazy installations (starting at commit
+	// https://github.com/gokrazy/gokrazy/commit/1d5a3532ebf806414b92c8daf9e5ed41ef9d968e)
+	// no longer require/send an XSRF token. For backwards compatibility,
+	// we send what we get, if anything (for 2027, at least).
 
 	bg.GOARCH = form.Header.Get("X-Gokrazy-Goarch")
 
