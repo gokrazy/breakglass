@@ -1,6 +1,6 @@
 module github.com/gokrazy/breakglass
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/gokrazy/gokapi v0.0.0-20251205165548-0927bab199d4
@@ -10,7 +10,7 @@ require (
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
 	github.com/kr/pty v1.1.8
 	github.com/pkg/sftp v1.13.13
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.59.1-0.20261204172314-69497d362ebc
 )
 
 require (
