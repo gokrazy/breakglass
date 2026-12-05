@@ -6,9 +6,10 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/x509"
+	"crypto/rsa"
 	"encoding/pem"
 	"flag"
 	"fmt"
@@ -33,7 +34,11 @@ var (
 
 	hostKeyPath = flag.String("host_key",
 		"/perm/breakglass.host_key",
-		"path to a PEM-encoded RSA, DSA or ECDSA private key (create using e.g. ssh-keygen -f /perm/breakglass.host_key -N '' -t rsa)")
+		"path to a PEM-encoded MLDSA44-ED25519, ED25519, or RSA private key (will be created with -host_key_algo if missing)")
+
+	hostKeyAlgo = flag.String("host_key_algo",
+		"mldsa44-ed25519",
+		"host key algorithm to use. One of mldsa44-ed25519, ed25519 or rsa.")
 
 	port = flag.String("port",
 		"22",
@@ -91,25 +96,31 @@ func loadHostKey(path string) (ssh.Signer, error) {
 }
 
 func createHostKey(path string) (ssh.Signer, error) {
-	_, key, err := ed25519.GenerateKey(rand.Reader)
+	var (
+		key crypto.PrivateKey
+		err error
+	)
+	switch *hostKeyAlgo {
+	case "mldsa44-ed25519":
+		key, err = ssh.GenerateCompositeKey(ssh.KeyAlgoMLDSA44Ed25519)
+	case "ed25519":
+		_, key, err = ed25519.GenerateKey(rand.Reader)
+	case "rsa":
+		key, err = rsa.GenerateKey(rand.Reader, 4096)
+	default:
+		return nil, fmt.Errorf("unsupported host key algorithm %q", *hostKeyAlgo)
+	}
 	if err != nil {
 		return nil, err
 	}
 
-	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0400)
-	if err == nil {
-		defer file.Close()
-
-		var pkcs8 []byte
-		if pkcs8, err = x509.MarshalPKCS8PrivateKey(key); err == nil {
-			err = pem.Encode(file, &pem.Block{
-				Type:  "PRIVATE KEY",
-				Bytes: pkcs8,
-			})
-		}
-	}
+	block, err := ssh.MarshalPrivateKey(key, "")
 	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(path, pem.EncodeToMemory(block), 0400); err != nil {
 		log.Printf("could not save generated host key: %v", err)
+		// Intentionally continuing so that breakglass works without writeable storage.
 	}
 
 	return ssh.NewSignerFromKey(key)
