@@ -17,7 +17,7 @@ func mountBin() error {
 	if err != nil {
 		return err
 	}
-	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(b)), "\n") {
 		parts := strings.Fields(line)
 		if len(parts) < 5 {
 			continue

@@ -13,7 +13,6 @@ import (
 	"encoding/pem"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"net"
 	"os"
@@ -60,7 +59,7 @@ func loadAuthorizedKeys(path string) (map[string]bool, error) {
 	case "ec2":
 		b, err = loadAWSEC2SSHKeys()
 	default:
-		b, err = ioutil.ReadFile(path)
+		b, err = os.ReadFile(path)
 	}
 	if err != nil {
 		return nil, err
@@ -87,7 +86,7 @@ func loadAuthorizedKeys(path string) (map[string]bool, error) {
 }
 
 func loadHostKey(path string) (ssh.Signer, error) {
-	b, err := ioutil.ReadFile(path)
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +223,7 @@ func main() {
 	}
 	config.AddHostKey(signer)
 
-	unpackDir, err := ioutil.TempDir("", "breakglass")
+	unpackDir, err := os.MkdirTemp("", "breakglass")
 	if err != nil {
 		log.Fatal(err)
 	}

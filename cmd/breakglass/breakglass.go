@@ -13,7 +13,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
 	"net"
 	"net/http"
@@ -73,7 +72,7 @@ func (bg *bg) startBreakglass() error {
 		fmt.Fprintf(os.Stderr, "Hint: have you installed Go package github.com/gokrazy/breakglass on your gokrazy instance %q?\n", bg.cfg.Hostname)
 	}
 	if got, want := form.StatusCode, http.StatusOK; got != want {
-		b, _ := ioutil.ReadAll(form.Body)
+		b, _ := io.ReadAll(form.Body)
 		return fmt.Errorf("starting breakglass: unexpected HTTP status: got %v (%s), want %v",
 			form.Status,
 			strings.TrimSpace(string(b)),
@@ -104,7 +103,7 @@ func (bg *bg) startBreakglass() error {
 		return err
 	}
 	if got, want := resp.StatusCode, http.StatusOK; got != want {
-		b, _ := ioutil.ReadAll(form.Body)
+		b, _ := io.ReadAll(form.Body)
 		return fmt.Errorf("restarting breakglass: unexpected HTTP status: got %v (%s), want %v",
 			resp.Status,
 			strings.TrimSpace(string(b)),
