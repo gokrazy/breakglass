@@ -72,15 +72,17 @@ func loadAuthorizedKeys(path string) (map[string]bool, error) {
 		if tr := strings.TrimSpace(s.Text()); tr == "" || strings.HasPrefix(tr, "#") {
 			continue
 		}
-		pubKey, _, _, _, err := ssh.ParseAuthorizedKey(s.Bytes())
+		pubKey, comment, _, _, err := ssh.ParseAuthorizedKey(s.Bytes())
 		if err != nil {
 			return nil, err
 		}
+		log.Printf("loaded authorized key: %s, fingerprint %s, comment %q", pubKey.Type(), ssh.FingerprintSHA256(pubKey), comment)
 		result[string(pubKey.Marshal())] = true
 	}
 	if err := s.Err(); err != nil {
 		return nil, err
 	}
+	log.Printf("loaded public keys from %s (total: %d)", path, len(result))
 
 	return result, nil
 }
@@ -199,10 +201,23 @@ func main() {
 	config := &ssh.ServerConfig{
 		PublicKeyCallback: func(conn ssh.ConnMetadata, pubKey ssh.PublicKey) (*ssh.Permissions, error) {
 			if authorizedKeys[string(pubKey.Marshal())] {
-				log.Printf("user %q successfully authorized from remote addr %s", conn.User(), conn.RemoteAddr())
 				return nil, nil
 			}
-			return nil, fmt.Errorf("public key not found in %s", *authorizedKeysPath)
+			return nil, fmt.Errorf("public key not found in %s (%s, fingerprint %s)", *authorizedKeysPath, pubKey.Type(), ssh.FingerprintSHA256(pubKey))
+		},
+		VerifiedPublicKeyCallback: func(conn ssh.ConnMetadata, pubKey ssh.PublicKey, perms *ssh.Permissions, sigAlgo string) (*ssh.Permissions, error) {
+			algos := conn.(ssh.AlgorithmsConnMetadata).Algorithms()
+			cipher := algos.Read.Cipher
+			if algos.Write.Cipher != algos.Read.Cipher {
+				cipher += "/" + algos.Write.Cipher
+			}
+			algosLine := fmt.Sprintf("kex %s, hostkey %s, cipher %s", algos.KeyExchange, algos.HostKey, cipher)
+			if algos.Read.MAC != "" {
+				algosLine += ", mac " + algos.Read.MAC
+			}
+
+			log.Printf("user %q successfully authorized from %s (%s) with key %s (fingerprint %s), %s", conn.User(), conn.RemoteAddr(), conn.ClientVersion(), sigAlgo, ssh.FingerprintSHA256(pubKey), algosLine)
+			return perms, nil
 		},
 	}
 
@@ -256,7 +271,7 @@ func main() {
 			go func(conn net.Conn) {
 				_, chans, reqs, err := ssh.NewServerConn(conn, config)
 				if err != nil {
-					log.Printf("handshake: %v", err)
+					log.Printf("handshake(%s): %v", conn.RemoteAddr(), err)
 					return
 				}
 
@@ -285,7 +300,7 @@ func main() {
 		go accept(listener)
 	}
 
-	fmt.Printf("host key fingerprint: %s\n", ssh.FingerprintSHA256(signer.PublicKey()))
+	fmt.Printf("host key: %s, fingerprint: %s\n", signer.PublicKey().Type(), ssh.FingerprintSHA256(signer.PublicKey()))
 
 	select {}
 }
